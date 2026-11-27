@@ -1,0 +1,1811 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Ставки Вестероса • Игра Престолов</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Шрифты в стиле Вестероса -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #090c12;
+      --bg-card: #141924;
+      --bg-elevated: #1c2231;
+      --gold: #d4af37;
+      --gold-light: #f6d87b;
+      --gold-dim: rgba(212, 175, 55, 0.28);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --green: #2ecc71;
+      --green-bg: rgba(46, 204, 113, 0.14);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.14);
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 0 0 88px 0;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.12) 0%, transparent 55%),
+        radial-gradient(circle at 90% 95%, rgba(153, 27, 27, 0.09) 0%, transparent 50%);
+      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      min-height: 100vh;
+      user-select: none;
+    }
+
+    .font-got {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      letter-spacing: 0.02em;
+    }
+
+    .medallion-outer {
+      border-radius: 50%;
+      padding: 3px;
+      background: linear-gradient(145deg, #f9e396 0%, #c89d28 48%, #6d4c05 100%);
+      box-shadow: 0 5px 15px rgba(0, 0, 0, 0.65), inset 0 0 4px rgba(255, 255, 255, 0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .medallion-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      padding: 1.5px;
+      background: #23190b;
+      overflow: hidden;
+    }
+
+    .medallion-inner svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 50%;
+    }
+
+    .gold-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .gold-card-accent {
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.13) 0%, var(--bg-card) 100%);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+    }
+
+    @keyframes lordOfLightPulse {
+      0%, 100% { box-shadow: 0 0 16px rgba(239, 68, 68, 0.45), 0 0 30px rgba(245, 158, 11, 0.35); }
+      50% { box-shadow: 0 0 28px rgba(239, 68, 68, 0.9), 0 0 48px rgba(245, 158, 11, 0.65); }
+    }
+
+    .ruby-glow {
+      animation: lordOfLightPulse 2s infinite ease-in-out;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(4, 6, 10, 0.85);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== ШАПКА ПРИЛОЖЕНИЯ ==================== -->
+  <header class="sticky top-0 z-30 bg-[#090c12]/95 backdrop-blur-md border-b border-amber-500/25 px-3.5 py-2.5 shadow-xl">
+    <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+      <div id="brandTrigger" class="flex items-center gap-2.5 min-w-0 cursor-pointer" title="Удерживайте для входа в пульт Ведущего">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500/25 to-amber-900/40 border border-amber-400/50 flex items-center justify-center text-lg shrink-0">
+          👑
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <h1 class="font-got text-xl sm:text-2xl font-bold text-amber-300 leading-none truncate">Ставки Вестероса</h1>
+            <button type="button" onclick="openMasterPrompt()" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-amber-200 border border-slate-700 transition shrink-0">
+              Мастер
+            </button>
+          </div>
+          <div class="text-[11px] text-slate-400 mt-0.5 truncate" id="epSubtitle">
+            Игра Престолов • Лига Пророчеств
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Кнопка доната в шапке -->
+        <button type="button" onclick="openDonateLink()" class="flex items-center gap-1 bg-gradient-to-r from-orange-500/20 to-amber-500/20 hover:from-orange-500/30 hover:to-amber-500/30 active:scale-95 border border-orange-400/45 px-2.5 py-1.5 rounded-full text-xs font-bold text-orange-200 transition shadow" title="Поблагодарить автора проекта">
+          <span>💛</span>
+          <span class="hidden xs:inline sm:inline">Автору</span>
+        </button>
+
+        <div class="flex items-center gap-1.5 bg-gradient-to-r from-amber-500/20 to-amber-600/10 border border-amber-400/40 px-3 py-1.5 rounded-full shadow">
+          <span class="text-sm">🪙</span>
+          <span id="balanceVal" class="font-extrabold text-base text-amber-200 leading-none">200</span>
+          <span class="text-xs font-bold text-amber-400">Д</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Трекер серий и кнопка действия -->
+    <div class="max-w-4xl mx-auto mt-2.5 bg-[#141924] border border-white/10 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div id="epTitle" class="text-xs sm:text-sm font-bold text-slate-100 truncate">
+          Сезон 1 • Старт сезона
+        </div>
+        <div class="mt-0.5 flex items-center gap-1.5" id="epStatusLine"></div>
+      </div>
+      <div id="trackerActionBtn" class="shrink-0"></div>
+    </div>
+
+    <!-- Десктоп-вкладки -->
+    <nav class="hidden sm:flex max-w-4xl mx-auto mt-2.5 gap-2">
+      <button type="button" onclick="switchTab('season')" data-tab="season" class="desk-nav flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition">
+        ⚔️ Игроки и ставки (<span id="aliveCountDesk">20</span>)
+      </button>
+      <button type="button" onclick="switchTab('finale')" data-tab="finale" class="desk-nav flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition">
+        👑 Глобальный финал
+      </button>
+      <button type="button" onclick="switchTab('dead')" data-tab="dead" class="desk-nav flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition">
+        💀 Чертог Ликов (<span id="deadCountDesk">0</span>)
+      </button>
+      <button type="button" onclick="switchTab('history')" data-tab="history" class="desk-nav flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition">
+        📜 Итоги и призы
+      </button>
+    </nav>
+  </header>
+
+  <!-- ==================== УВЕДОМЛЕНИЯ (TOASTS) ==================== -->
+  <div id="toastContainer" class="fixed top-28 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- ==================== ВКЛАДКА 1: СТАВКИ НА СЕЗОН ==================== -->
+  <main id="tab-season" class="tab-view max-w-4xl mx-auto px-3.5 pt-3">
+    <div id="houseFilters" class="flex gap-1.5 overflow-x-auto pb-2 no-scrollbar"></div>
+    <div id="seasonBanner" class="mb-3"></div>
+    <div id="charGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+
+    <!-- Плашка благодарности автору на главной -->
+    <div class="mt-5 bg-gradient-to-r from-[#1a1612] via-[#211b13] to-[#1a1612] border border-amber-500/30 rounded-2xl p-3.5 flex items-center justify-between gap-3 shadow-lg">
+      <div class="min-w-0">
+        <div class="text-xs font-bold text-amber-200 flex items-center gap-1.5">
+          <span>🍻</span>
+          <span>Нравится игра к сериалу?</span>
+        </div>
+        <div class="text-[11px] text-slate-400 mt-0.5 leading-snug">
+          Можно угостить автора кружкой эля в Вестеросе
+        </div>
+      </div>
+      <button type="button" onclick="openDonateLink()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-400 hover:from-amber-400 hover:to-orange-300 active:scale-95 text-slate-950 font-extrabold text-xs shrink-0 shadow transition">
+        Поблагодарить 💛
+      </button>
+    </div>
+  </main>
+
+  <!-- ==================== ВКЛАДКА 2: ГЛОБАЛЬНЫЙ ФИНАЛ ==================== -->
+  <main id="tab-finale" class="tab-view hidden max-w-4xl mx-auto px-3.5 pt-3.5 space-y-4">
+    <div class="gold-card-accent rounded-2xl p-4 text-center">
+      <div class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">Главная интрига 8 сезона</div>
+      <h2 class="font-got text-2xl font-bold text-amber-100 mt-0.5">👑 Железный Трон (Финал)</h2>
+      <p class="text-xs text-slate-400 mt-1 mb-3.5">Кто займёт престол в самом конце сериала? Награда: <strong class="text-amber-300">+250 Д</strong></p>
+      <div id="throneSlot" class="max-w-[200px] mx-auto"></div>
+    </div>
+
+    <div class="gold-card rounded-2xl p-4">
+      <div class="text-center mb-3.5">
+        <h2 class="font-got text-2xl font-bold text-emerald-300">🛡️ Совет Выживших (Финал)</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Трое героев, которые доживут до финальных титров 8 сезона (<strong class="text-amber-300">+100 Д</strong> за каждого)</p>
+      </div>
+      <div id="survivorsSlots" class="grid grid-cols-3 gap-2.5"></div>
+      <div id="jonFourthSlotArea"></div>
+    </div>
+
+    <div class="text-center text-xs text-slate-400 px-2 leading-relaxed">
+      Замена одного слота доступна в первой половине сезона (до 5-й серии) за <strong class="text-amber-200">25 Д</strong> (бесплатно в самом начале игры или если выбранный герой погиб).
+    </div>
+  </main>
+
+  <!-- ==================== ВКЛАДКА 3: ЧЕРТОГ ЛИКОВ ==================== -->
+  <main id="tab-dead" class="tab-view hidden max-w-4xl mx-auto px-3.5 pt-3.5">
+    <div class="gold-card rounded-2xl p-4 mb-3.5 flex items-center justify-between">
+      <div>
+        <h2 class="font-got text-2xl font-bold text-red-400">💀 Чертог Ликов</h2>
+        <p class="text-xs text-slate-400 mt-0.5">Валар Моргулис — все люди смертны.</p>
+      </div>
+      <span class="text-2xl">🕯️</span>
+    </div>
+    <div id="deadGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5"></div>
+    <div id="deadEmpty" class="text-center text-slate-500 text-xs py-12">
+      Пока в Чертоге Ликов пусто — все герои живы.
+    </div>
+  </main>
+
+  <!-- ==================== ВКЛАДКА 4: ИТОГИ И ПРИЗЫ ==================== -->
+  <main id="tab-history" class="tab-view hidden max-w-4xl mx-auto px-3.5 pt-3.5 space-y-4">
+    <div class="gold-card rounded-2xl p-4">
+      <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-white/10">
+        <div>
+          <h2 class="font-got text-2xl font-bold text-amber-300">🎁 Лавка желаний</h2>
+          <p class="text-xs text-slate-400">Обменивайте выигранные Золотые драконы на призы</p>
+        </div>
+        <button type="button" onclick="openAddRewardModal()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-amber-200 border border-amber-500/30">
+          + Приз
+        </button>
+      </div>
+      <div id="rewardsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-3"></div>
+      <div id="redeemedList" class="mt-3 space-y-1.5"></div>
+    </div>
+
+    <!-- Поддержка проекта во вкладке итогов -->
+    <div class="bg-gradient-to-r from-[#1a1612] via-[#211b13] to-[#1a1612] border border-amber-500/30 rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div>
+        <div class="text-sm font-bold text-amber-200">💛 Поддержать автора проекта</div>
+        <div class="text-xs text-slate-400 mt-0.5">Если игра сделала просмотр сериала интереснее</div>
+      </div>
+      <button type="button" onclick="openDonateLink()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-400 active:scale-95 text-slate-950 font-extrabold text-xs shrink-0 shadow">
+        DonationAlerts ↗
+      </button>
+    </div>
+
+    <div>
+      <h2 class="font-got text-2xl font-bold text-amber-100 mb-2.5 px-1">📊 Промежуточные итоги сезонов</h2>
+      <div id="historyList" class="space-y-3"></div>
+    </div>
+  </main>
+
+  <!-- ==================== НИЖНЯЯ МОБИЛЬНАЯ НАВИГАЦИЯ ==================== -->
+  <nav class="sm:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#090c12]/95 backdrop-blur-md border-t border-amber-500/20 flex justify-around py-1.5 px-1">
+    <button type="button" onclick="switchTab('season')" data-tab="season" class="mob-nav flex flex-col items-center py-1 px-3 rounded-lg text-[11px] font-semibold transition">
+      <span class="text-base">⚔️</span>
+      <span>Ставки</span>
+    </button>
+    <button type="button" onclick="switchTab('finale')" data-tab="finale" class="mob-nav flex flex-col items-center py-1 px-3 rounded-lg text-[11px] font-semibold transition">
+      <span class="text-base">👑</span>
+      <span>Финал</span>
+    </button>
+    <button type="button" onclick="switchTab('dead')" data-tab="dead" class="mob-nav relative flex flex-col items-center py-1 px-3 rounded-lg text-[11px] font-semibold transition">
+      <span class="text-base">💀</span>
+      <span>Чертог</span>
+      <span id="deadCountMob" class="absolute top-0.5 right-1.5 text-[9px] bg-red-700 text-white px-1.5 rounded-full">0</span>
+    </button>
+    <button type="button" onclick="switchTab('history')" data-tab="history" class="mob-nav flex flex-col items-center py-1 px-3 rounded-lg text-[11px] font-semibold transition">
+      <span class="text-base">📜</span>
+      <span>Итоги</span>
+    </button>
+  </nav>
+
+  <!-- ==================== МОДАЛЬНЫЕ ОКНА ==================== -->
+  <div id="betModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('betModal')">
+    <div id="betModalContent" class="bg-[#181e2c] border border-amber-500/45 rounded-2xl max-w-md w-full p-5 shadow-2xl"></div>
+  </div>
+
+  <div id="eventModal" class="modal-backdrop">
+    <div id="eventModalContent" class="bg-[#181e2c] border border-amber-500/55 rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[88vh] overflow-y-auto"></div>
+  </div>
+
+  <div id="pickerModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('pickerModal')">
+    <div id="pickerModalContent" class="bg-[#181e2c] border border-amber-500/45 rounded-2xl max-w-lg w-full p-5 shadow-2xl max-h-[85vh] overflow-y-auto"></div>
+  </div>
+
+  <div id="masterModal" class="modal-backdrop" onclick="if(event.target===this) closeModal('masterModal')">
+    <div id="masterModalContent" class="bg-[#181e2c] border border-amber-500/45 rounded-2xl max-w-md w-full p-5 shadow-2xl max-h-[88vh] overflow-y-auto"></div>
+  </div>
+
+  <script>
+    // ==================== TELEGRAM WEBAPP & DONATE ====================
+    const DONATE_URL = 'https://www.donationalerts.com/r/parkeazy';
+    const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        tg.setHeaderColor('#090c12');
+        tg.setBackgroundColor('#090c12');
+      } catch (e) {}
+    }
+
+    function openDonateLink() {
+      haptic('light');
+      if (tg && typeof tg.openLink === 'function') {
+        tg.openLink(DONATE_URL);
+      } else {
+        window.open(DONATE_URL, '_blank', 'noopener,noreferrer');
+      }
+    }
+
+    function haptic(type = 'light') {
+      if (!tg || !tg.HapticFeedback) return;
+      try {
+        if (type === 'success' || type === 'error' || type === 'warning') {
+          tg.HapticFeedback.notificationOccurred(type);
+        } else {
+          tg.HapticFeedback.impactOccurred(type);
+        }
+      } catch (e) {}
+    }
+
+    // ==================== МУЛЬТЯШНЫЕ ПОРТРЕТЫ ====================
+    const PORTRAIT_SPECS = {
+      ned: { bg: '#2c3e50', skin: '#e8ba9c', hair: '#4a3222', hairHi: '#6e4c36', hairType: 'wavyShoulder', beard: 'fullNeat', beardColor: '#3f2a1d', coat: '#1e293b', fur: true, smile: 'calm' },
+      robert: { bg: '#451a03', skin: '#e6b293', hair: '#27201c', hairHi: '#443831', hairType: 'shaggyGold', beard: 'hugeGinger', beardColor: '#1f1a17', coat: '#78350f', crown: 'gold', fur: true, smile: 'smirk' },
+      drogo: { bg: '#5c2415', skin: '#c98a63', hair: '#18181b', hairHi: '#3f3f46', hairType: 'longWaves', beard: 'hugeGinger', beardColor: '#18181b', coat: '#451a03', smile: 'stern' },
+      viserys: { bg: '#4a1d1d', skin: '#fae2d0', hair: '#f1f5f9', hairHi: '#ffffff', hairType: 'wavyShoulder', coat: '#7f1d1d', goldTrim: true, smile: 'pout' },
+      benjen: { bg: '#18375e', skin: '#ebc1a4', hair: '#3b2618', hairHi: '#5c3c27', hairType: 'wavyThick', beard: 'fullShort', beardColor: '#3b2618', coat: '#0f1117', fur: true, wallBg: true, smile: 'calm' },
+      robb: { bg: '#253954', skin: '#f3c6a5', hair: '#5c3419', hairHi: '#854e29', hairType: 'wavyShoulder', beard: 'fullThick', beardColor: '#4e2b14', coat: '#1e293b', fur: true, smile: 'calm' },
+      catelyn: { bg: '#324863', skin: '#f7d0b5', hair: '#9e3b1b', hairHi: '#c4522d', hairType: 'braidsLong', coat: '#243547', smile: 'soft' },
+      jon: { bg: '#18375e', skin: '#f1d2ba', hair: '#18181c', hairHi: '#383842', hairType: 'blackCurls', beard: 'fullNeat', beardColor: '#18181c', coat: '#0f1117', fur: true, wallBg: true, smile: 'calm' },
+      arya: { bg: '#3e4c5e', skin: '#f2c7a5', hair: '#4a2b17', hairHi: '#6e4327', hairType: 'messyBob', coat: '#5c4033', sword: true, smile: 'smirk' },
+      sansa: { bg: '#274d75', skin: '#fbd9c4', hair: '#c94318', hairHi: '#f0683c', hairType: 'longWavesBraided', coat: '#2563eb', smile: 'gentle' },
+      bran: { bg: '#3b4c63', skin: '#f5ccb0', hair: '#4d2f1c', hairHi: '#70472d', hairType: 'thickBowl', coat: '#475569', fur: true, smile: 'calm' },
+      rickon: { bg: '#435061', skin: '#f3c6a5', hair: '#633a1e', hairHi: '#8a5430', hairType: 'wildCurls', coat: '#374151', fur: true, smile: 'pout' },
+      theon: { bg: '#1c2b3d', skin: '#ebc1a4', hair: '#4a3222', hairHi: '#6e4c36', hairType: 'wavyVolume', beard: 'stubble', beardColor: '#3f2a1d', coat: '#1f2937', smile: 'smirk' },
+
+      tywin: { bg: '#5c1818', skin: '#e8ba9c', hair: '#cbd5e1', hairHi: '#f1f5f9', hairType: 'sweptSilver', beard: 'muttonChops', beardColor: '#cbd5e1', coat: '#7f1d1d', goldTrim: true, armor: true, smile: 'stern' },
+      tyrion: { bg: '#6b1d1d', skin: '#f1c5a5', hair: '#d49b2a', hairHi: '#f5c75b', hairType: 'shaggyGold', beard: 'shortBeard', beardColor: '#b58121', scar: true, goblet: true, coat: '#991b1b', goldTrim: true, smile: 'smirk' },
+      cersei: { bg: '#6e1b1b', skin: '#f7d1b5', hair: '#eab308', hairHi: '#fef08a', hairType: 'longCurls', crown: 'gold', coat: '#991b1b', goldTrim: true, smile: 'smirk' },
+      jaime: { bg: '#632222', skin: '#f3c5a3', hair: '#eab308', hairHi: '#fde047', hairType: 'princeWaves', beard: 'stubble', beardColor: '#b48a28', coat: '#e2e8f0', goldTrim: true, armor: true, smile: 'gentle' },
+      joffrey: { bg: '#713f12', skin: '#fad7bd', hair: '#facc15', hairHi: '#fef08a', hairType: 'pompadour', crown: 'gold', coat: '#ca8a04', goldTrim: true, smile: 'pout' },
+      tommen: { bg: '#784814', skin: '#fbdcc4', hair: '#facc15', hairHi: '#fef08a', hairType: 'softCurls', softFace: true, coat: '#ca8a04', goldTrim: true, smile: 'gentle' },
+      stannis: { bg: '#333740', skin: '#e3b597', hair: '#374151', hairHi: '#6b7280', hairType: 'widowsPeak', beard: 'fullShort', beardColor: '#374151', coat: '#1f2937', armor: true, smile: 'stern' },
+      davos: { bg: '#2f3e4d', skin: '#e0b193', hair: '#94a3b8', hairHi: '#cbd5e1', hairType: 'shortThick', beard: 'fullBroad', beardColor: '#94a3b8', coat: '#4a3b2c', smile: 'soft' },
+
+      margaery: { bg: '#14532d', skin: '#f7d2b8', hair: '#6b3e26', hairHi: '#945b3c', hairType: 'updoCurls', coat: '#0284c7', goldTrim: true, smile: 'gentle' },
+      olenna: { bg: '#166534', skin: '#edd0bc', hair: '#e2e8f0', hairHi: '#ffffff', wimple: true, coat: '#1d4ed8', goldTrim: true, smile: 'smirk' },
+      melisandre: { bg: '#7f1d1d', skin: '#fae0ce', hair: '#991b1b', hairHi: '#dc2626', hairType: 'longWaves', ruby: true, fire: true, coat: '#991b1b', smile: 'soft' },
+
+      daenerys: { bg: '#451a1a', skin: '#fae2d0', hair: '#f1f5f9', hairHi: '#ffffff', hairType: 'silverBraids', dragon: true, coat: '#0284c7', goldTrim: true, smile: 'gentle' },
+      jorah: { bg: '#78350f', skin: '#e4b394', hair: '#b88628', hairHi: '#d9a743', hairType: 'wavyThick', beard: 'fullThick', beardColor: '#a87922', coat: '#b45309', smile: 'calm' },
+      ygritte: { bg: '#1e3a5f', skin: '#f7ceb2', hair: '#ea580c', hairHi: '#fb923c', hairType: 'hoodWildGinger', hood: true, freckles: true, coat: '#57534e', fur: true, smile: 'gentle' },
+      littlefinger: { bg: '#3b0764', skin: '#ecc2a3', hair: '#1e293b', hairHi: '#475569', hairType: 'slickTemples', beard: 'goatee', beardColor: '#1e293b', coat: '#18181b', smile: 'smirk' },
+      varys: { bg: '#4c1d95', skin: '#f0c8ac', hair: '#f0c8ac', hairType: 'bald', softFace: true, coat: '#d6c7b2', goldTrim: true, smile: 'gentle' },
+      hound: { bg: '#27272a', skin: '#dfa98c', hair: '#26211e', hairHi: '#443c37', hairType: 'longStrands', beard: 'stubble', beardColor: '#26211e', burn: true, coat: '#3f3f46', armor: true, smile: 'pout' },
+      brienne: { bg: '#1e3a8a', skin: '#f5ccb0', hair: '#fde047', hairHi: '#fef9c3', hairType: 'shortCrop', coat: '#94a3b8', armor: true, smile: 'calm' },
+      samwell: { bg: '#1e293b', skin: '#f7d2ba', hair: '#26211e', hairHi: '#403833', hairType: 'thickBowl', softFace: true, beard: 'fullBroad', beardColor: '#26211e', coat: '#111827', fur: true, smile: 'soft' },
+
+      oberyn: { bg: '#7c2d12', skin: '#dca37e', hair: '#1c1917', hairHi: '#3b3531', hairType: 'wavyVolume', beard: 'fullNeat', beardColor: '#1c1917', coat: '#d97706', goldTrim: true, smile: 'smirk' },
+      ramsay: { bg: '#1e293b', skin: '#e8bfa0', hair: '#26211e', hairHi: '#423a35', hairType: 'messyShoulder', coat: '#1f2937', smile: 'smirk' },
+      tormund: { bg: '#1e3a8a', skin: '#f3c6ae', hair: '#c2410c', hairHi: '#ea580c', hairType: 'wildMane', beard: 'hugeGinger', beardColor: '#c2410c', coat: '#475569', fur: true, smile: 'gentle' },
+      sparrow: { bg: '#3f3f46', skin: '#e5be9e', hair: '#cbd5e1', hairHi: '#f1f5f9', hairType: 'wavyThick', beard: 'fullBroad', beardColor: '#cbd5e1', coat: '#78716c', smile: 'soft' }
+    };
+
+    let avatarSeq = 0;
+
+    function buildAvatarHTML(char, sizePx = 74) {
+      const s = PORTRAIT_SPECS[char.id] || { bg: '#334155', skin: '#f0c4a4', hair: '#3f2e21', hairHi: '#5c4432', hairType: 'wavyThick', coat: '#1e293b', smile: 'calm' };
+      const gid = `g_${char.id}_${++avatarSeq}`;
+
+      const faceShape = s.softFace
+        ? `M33 34 C33 21, 67 21, 67 34 C68 47, 65 59, 50 64 C35 59, 32 47, 33 34 Z`
+        : `M34 34 C34 21, 66 21, 66 34 C66 46, 62 56, 50 63 C38 56, 34 46, 34 34 Z`;
+
+      let bgExtra = '';
+      if (s.wallBg) {
+        bgExtra = `<path d="M0 68 L22 42 L45 55 L75 38 L100 62 L100 100 L0 100 Z" fill="#93c5fd" opacity="0.22"/>
+                   <circle cx="20" cy="28" r="1.4" fill="#fff" opacity="0.7"/><circle cx="80" cy="24" r="1.6" fill="#fff" opacity="0.7"/>`;
+      }
+
+      let backHair = '';
+      switch (s.hairType) {
+        case 'wavyShoulder':
+        case 'princeWaves':
+        case 'messyShoulder':
+        case 'longStrands':
+          backHair = `<path d="M27 42 C23 58, 25 75, 31 85 L69 85 C75 75, 77 58, 73 42 C69 20, 31 20, 27 42 Z" fill="${s.hair}"/>`;
+          break;
+        case 'blackCurls':
+          backHair = `<path d="M26 42 C22 56, 24 73, 30 83 L70 83 C76 73, 78 56, 74 42 C70 19, 30 19, 26 42 Z" fill="${s.hair}"/>
+                      <circle cx="26" cy="50" r="4.8" fill="${s.hair}"/><circle cx="74" cy="50" r="4.8" fill="${s.hair}"/>
+                      <circle cx="27" cy="61" r="4.8" fill="${s.hair}"/><circle cx="73" cy="61" r="4.8" fill="${s.hair}"/>`;
+          break;
+        case 'braidsLong':
+        case 'longWavesBraided':
+        case 'longWaves':
+        case 'silverBraids':
+          backHair = `<path d="M26 42 C22 62, 24 82, 29 94 L71 94 C76 82, 78 62, 74 42 C70 19, 30 19, 26 42 Z" fill="${s.hair}"/>`;
+          break;
+        case 'longCurls':
+          backHair = `<path d="M25 42 C21 62, 23 82, 28 94 L72 94 C77 82, 79 62, 75 42 C71 19, 29 19, 25 42 Z" fill="${s.hair}"/>
+                      <circle cx="25" cy="56" r="5" fill="${s.hair}"/><circle cx="75" cy="56" r="5" fill="${s.hair}"/>
+                      <circle cx="26" cy="69" r="5.2" fill="${s.hair}"/><circle cx="74" cy="69" r="5.2" fill="${s.hair}"/>`;
+          break;
+        case 'updoCurls':
+          backHair = `<circle cx="50" cy="20" r="12" fill="${s.hair}"/>
+                      <path d="M27 43 C24 62, 26 80, 30 92 L70 92 C74 80, 76 62, 73 43 C69 22, 31 22, 27 43 Z" fill="${s.hair}"/>`;
+          break;
+        case 'wildMane':
+        case 'wildCurls':
+        case 'shaggyGold':
+          backHair = `<path d="M24 44 L21 33 L28 25 L38 18 L50 16 L62 18 L72 25 L79 33 L76 44 L78 59 L70 72 L30 72 L22 59 Z" fill="${s.hair}"/>`;
+          break;
+        default:
+          backHair = `<path d="M28 45 C26 21, 74 21, 72 45 C72 54, 68 60, 65 62 L35 62 C32 60, 28 54, 28 45 Z" fill="${s.hair}"/>`;
+          break;
+      }
+
+      if (s.wimple) {
+        backHair = `<path d="M26 41 C23 66, 25 84, 30 94 L70 94 C75 84, 77 66, 74 41 C70 19, 30 19, 26 41 Z" fill="#3b82f6"/>`;
+      } else if (s.hood) {
+        backHair = `<circle cx="50" cy="46" r="32" fill="#78716c" stroke="#a8a29e" stroke-width="4"/>
+                    <circle cx="50" cy="46" r="27" fill="#44403c"/>`;
+      }
+
+      let coatLayer = `<path d="M20 98 C24 74, 37 68, 50 68 C63 68, 76 74, 80 98 Z" fill="${s.coat}"/>`;
+      if (s.armor) {
+        coatLayer += `<path d="M25 77 Q36 70 43 75 L40 88 Q29 86 25 77 Z M75 77 Q64 70 57 75 L60 88 Q71 86 75 77 Z" fill="#94a3b8" opacity="0.45"/>`;
+      }
+      if (s.goldTrim) {
+        coatLayer += `<path d="M37 70 L50 85 L63 70" fill="none" stroke="#facc15" stroke-width="2.2" stroke-linecap="round"/>`;
+      }
+      if (s.fur) {
+        coatLayer += `<path d="M21 85 C26 69, 38 67, 50 70 C62 67, 74 69, 79 85 C67 78, 57 80, 50 80 C43 80, 33 78, 21 85 Z" fill="#334155" stroke="#1e293b" stroke-width="1.2"/>`;
+      }
+
+      let frontBraids = '';
+      if (s.hairType === 'braidsLong' || s.hairType === 'longWavesBraided' || s.hairType === 'silverBraids') {
+        frontBraids = `
+          <path d="M31 54 Q28 70 31 87" stroke="${s.hair}" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+          <path d="M31 54 Q28 70 31 87" stroke="${s.hairHi}" stroke-width="2" stroke-dasharray="3.5 3.5" fill="none" stroke-linecap="round"/>
+          <path d="M69 54 Q72 70 69 87" stroke="${s.hair}" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+          <path d="M69 54 Q72 70 69 87" stroke="${s.hairHi}" stroke-width="2" stroke-dasharray="3.5 3.5" fill="none" stroke-linecap="round"/>
+        `;
+      } else if (s.hood) {
+        frontBraids = `
+          <circle cx="30" cy="46" r="4.8" fill="${s.hair}"/><circle cx="70" cy="46" r="4.8" fill="${s.hair}"/>
+          <circle cx="31" cy="56" r="4.8" fill="${s.hairHi}"/><circle cx="69" cy="56" r="4.8" fill="${s.hairHi}"/>
+          <circle cx="33" cy="64" r="4.4" fill="${s.hair}"/><circle cx="67" cy="64" r="4.4" fill="${s.hair}"/>
+        `;
+      }
+
+      let mouthSvg = `<path d="M45 55 Q50 57 55 55" stroke="#853a24" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
+      if (s.smile === 'gentle') {
+        mouthSvg = `<path d="M44 54.5 Q50 59.5 56 54.5" stroke="#853a24" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+      } else if (s.smile === 'smirk') {
+        mouthSvg = `<path d="M45 56 Q51 57.5 56 53.5" stroke="#853a24" stroke-width="1.8" fill="none" stroke-linecap="round"/>`;
+      } else if (s.smile === 'pout' || s.smile === 'stern') {
+        mouthSvg = `<path d="M45 57 Q50 54.5 55 57" stroke="#853a24" stroke-width="1.7" fill="none" stroke-linecap="round"/>`;
+      }
+
+      let beardLayer = '';
+      const bc = s.beardColor || s.hair;
+      if (s.beard === 'fullThick' || s.beard === 'fullNeat') {
+        beardLayer = `
+          <path d="M35 45 C35 58, 42 66, 50 67 C58 66, 65 58, 65 45 C62 52, 59 57, 50 57 C41 57, 38 52, 35 45 Z" fill="${bc}"/>
+          <path d="M42 52.5 Q50 50 58 52.5 Q56 55 50 54.2 Q44 55 42 52.5 Z" fill="${bc}"/>
+        `;
+      } else if (s.beard === 'fullBroad') {
+        beardLayer = `
+          <path d="M34 45 C34 61, 41 70, 50 71 C59 70, 66 61, 66 45 C63 53, 59 58, 50 58 C41 58, 37 53, 34 45 Z" fill="${bc}"/>
+          <path d="M41 52.5 Q50 49.5 59 52.5 Q57 55.5 50 54.5 Q43 55.5 41 52.5 Z" fill="${bc}"/>
+        `;
+      } else if (s.beard === 'hugeGinger') {
+        beardLayer = `
+          <path d="M33 45 C32 65, 40 76, 50 77 C60 76, 68 65, 67 45 C63 53, 59 58, 50 58 C41 58, 37 53, 33 45 Z" fill="${bc}"/>
+          <path d="M41 52.5 Q50 49 59 52.5 Q57 56 50 55 Q43 56 41 52.5 Z" fill="${s.hairHi}"/>
+        `;
+      } else if (s.beard === 'fullShort' || s.beard === 'shortBeard') {
+        beardLayer = `
+          <path d="M35 46 C35 57, 42 64, 50 65 C58 64, 65 57, 65 46 C62 53, 58 56, 50 56 C42 56, 38 53, 35 46 Z" fill="${bc}" opacity="0.92"/>
+          <path d="M43 52.8 Q50 50.5 57 52.8" stroke="${bc}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        `;
+      } else if (s.beard === 'muttonChops') {
+        beardLayer = `
+          <path d="M34 43 C34 53, 37 59, 42 61 L43 55 C39 53, 38 48, 37 43 Z" fill="${bc}"/>
+          <path d="M66 43 C66 53, 63 59, 58 61 L57 55 C61 53, 62 48, 63 43 Z" fill="${bc}"/>
+        `;
+      } else if (s.beard === 'goatee') {
+        beardLayer = `
+          <path d="M43 52.5 Q50 50.5 57 52.5" stroke="${bc}" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <path d="M46.5 58 L50 65 L53.5 58 Z" fill="${bc}"/>
+        `;
+      } else if (s.beard === 'stubble') {
+        beardLayer = `
+          <path d="M35 47 C35 57, 42 63, 50 64 C58 63, 65 57, 65 47 C61 54, 57 57, 50 57 C43 57, 39 54, 35 47 Z" fill="${bc}" opacity="0.3"/>
+        `;
+      }
+
+      let frontHair = '';
+      switch (s.hairType) {
+        case 'bald':
+          frontHair = `<ellipse cx="44" cy="28" rx="5.5" ry="2.2" fill="#ffffff" opacity="0.28"/>`;
+          break;
+        case 'sweptSilver':
+          frontHair = `
+            <path d="M30 45 C29 24, 39 20, 50 21 C61 20, 71 24, 70 45 C67 34, 62 30, 56 30 C52 28, 48 28, 44 30 C38 30, 33 34, 30 45 Z" fill="${s.hair}"/>
+            <path d="M37 27 Q50 23 63 27" stroke="${s.hairHi}" stroke-width="2" fill="none" stroke-linecap="round"/>
+          `;
+          break;
+        case 'widowsPeak':
+          frontHair = `
+            <path d="M31 45 C30 25, 40 21, 50 22 C60 21, 70 25, 69 45 C66 34, 61 31, 56 31 L50 35 L44 31 C39 31, 34 34, 31 45 Z" fill="${s.hair}"/>
+            <path d="M38 27 Q50 24 62 27" stroke="${s.hairHi}" stroke-width="1.7" fill="none" stroke-linecap="round"/>
+          `;
+          break;
+        case 'slickTemples':
+          frontHair = `
+            <path d="M31 45 C30 24, 41 20, 50 21 C59 20, 70 24, 69 45 C66 34, 60 31, 50 32 C40 31, 34 34, 31 45 Z" fill="${s.hair}"/>
+            <path d="M32 42 L34 36 M68 42 L66 36" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round"/>
+          `;
+          break;
+        case 'thickBowl':
+          frontHair = `
+            <path d="M29 44 C28 20, 72 20, 71 44 C62 35, 38 35, 29 44 Z" fill="${s.hair}"/>
+            <path d="M36 32 Q50 28 64 32" stroke="${s.hairHi}" stroke-width="2" fill="none" stroke-linecap="round"/>
+          `;
+          break;
+        case 'messyBob':
+        case 'shortCrop':
+        case 'wildCurls':
+        case 'shaggyGold':
+        case 'messyShoulder':
+        case 'wildMane':
+          frontHair = `
+            <path d="M29 45 L31 26 L40 30 L46 20 L54 29 L62 21 L69 27 L71 45 C65 35, 57 33, 50 36 C43 33, 35 35, 29 45 Z" fill="${s.hair}"/>
+            <path d="M36 31 L43 25 L50 32 L58 25 L64 31" stroke="${s.hairHi}" stroke-width="1.9" fill="none" stroke-linecap="round"/>
+          `;
+          break;
+        case 'blackCurls':
+        case 'softCurls':
+          frontHair = `
+            <path d="M29 45 C28 20, 72 20, 71 45 C65 34, 57 32, 50 34 C43 32, 35 34, 29 45 Z" fill="${s.hair}"/>
+            <circle cx="34" cy="32" r="4.5" fill="${s.hair}"/><circle cx="43" cy="28" r="5" fill="${s.hairHi}"/>
+            <circle cx="57" cy="28" r="5" fill="${s.hair}"/><circle cx="66" cy="32" r="4.5" fill="${s.hairHi}"/>
+          `;
+          break;
+        case 'pompadour':
+          frontHair = `
+            <path d="M29 44 C28 21, 72 21, 71 44 C64 34, 55 33, 48 35 C40 33, 34 36, 29 44 Z" fill="${s.hair}"/>
+            <path d="M37 27 Q50 21 63 27" stroke="${s.hairHi}" stroke-width="2.3" fill="none" stroke-linecap="round"/>
+          `;
+          break;
+        case 'hoodWildGinger':
+          frontHair = `
+            <path d="M29 43 C30 23, 70 23, 71 43 C63 33, 55 32, 50 35 C45 32, 37 33, 29 43 Z" fill="${s.hair}"/>
+            <path d="M36 30 Q50 25 64 30" stroke="${s.hairHi}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+          `;
+          break;
+        default:
+          frontHair = `
+            <path d="M29 45 C28 20, 72 20, 71 45 C64 33, 55 32, 50 34 C45 32, 36 33, 29 45 Z" fill="${s.hair}"/>
+            <path d="M35 30 Q45 25 50 31 Q55 25 65 30" stroke="${s.hairHi}" stroke-width="2" fill="none" stroke-linecap="round"/>
+          `;
+          break;
+      }
+
+      if (s.wimple) {
+        frontHair = `
+          <path d="M29 44 C29 20, 71 20, 71 44 C62 32, 38 32, 29 44 Z" fill="#93c5fd" stroke="#1d4ed8" stroke-width="1.5"/>
+          <path d="M36 33 Q50 29 64 33" stroke="#f1f5f9" stroke-width="2" fill="none" stroke-linecap="round"/>
+        `;
+      }
+
+      let crownLayer = '';
+      if (s.crown === 'iron') {
+        crownLayer = `<path d="M33 27 L36 16 L43 23 L50 14 L57 23 L64 16 L67 27 Z" fill="#64748b" stroke="#1e293b" stroke-width="1.2"/>`;
+      } else if (s.crown === 'gold') {
+        crownLayer = `<path d="M34 26 L37 15 L44 22 L50 13 L56 22 L63 15 L66 26 Z" fill="#facc15" stroke="#92400e" stroke-width="1.2"/>
+                      <circle cx="50" cy="21" r="1.7" fill="#dc2626"/>`;
+      }
+
+      let extras = '';
+      if (s.scar) extras += `<path d="M54 44 L59 51" stroke="#dc2626" stroke-width="1.4" stroke-linecap="round"/>`;
+      if (s.burn) {
+        extras += `<path d="M55 35 Q64 44 60 56 L66 52 Q68 43 60 35 Z" fill="#991b1b" opacity="0.62"/>`;
+        frontHair += `<path d="M62 33 Q70 46 66 65" stroke="${s.hair}" stroke-width="5" fill="none" stroke-linecap="round"/>`;
+      }
+      if (s.freckles) {
+        extras += `<circle cx="39" cy="48" r="0.95" fill="#c2410c"/><circle cx="42" cy="49.5" r="0.95" fill="#c2410c"/>
+                   <circle cx="61" cy="48" r="0.95" fill="#c2410c"/><circle cx="58" cy="49.5" r="0.95" fill="#c2410c"/>`;
+      }
+      if (s.ruby) extras += `<circle cx="50" cy="70" r="2.8" fill="#ef4444" stroke="#facc15" stroke-width="1"/>`;
+      if (s.fire) extras += `<path d="M80 67 C77 60, 82 54, 81 49 C86 54, 87 60, 84 67 Z" fill="#f97316"/>`;
+      if (s.dragon) extras += `<path d="M71 64 Q78 55 83 60 Q80 66 74 67 Z" fill="#991b1b"/><circle cx="76" cy="57" r="2.8" fill="#b91c1c"/>`;
+      if (s.goblet) extras += `<path d="M74 66 L81 66 L79 73 L76 73 Z M77.5 73 L77.5 79 M75 79 L80 79" fill="#facc15" stroke="#a16207" stroke-width="1"/>`;
+      if (s.sword) extras += `<path d="M73 78 L86 53 L88 55 L75 80 Z" fill="#cbd5e1"/>`;
+
+      return `
+        <div class="medallion-outer" style="width:${sizePx}px;height:${sizePx}px;">
+          <div class="medallion-inner">
+            <svg viewBox="0 0 100 100">
+              <defs>
+                <radialGradient id="${gid}" cx="50%" cy="38%" r="62%">
+                  <stop offset="0%" stop-color="${s.bg}"/>
+                  <stop offset="100%" stop-color="#0a0d14"/>
+                </radialGradient>
+              </defs>
+              <rect width="100" height="100" fill="url(#${gid})"/>
+              ${bgExtra}
+              ${backHair}
+              ${coatLayer}
+              <rect x="44" y="56" width="12" height="14" rx="4" fill="${s.skin}"/>
+              <path d="${faceShape}" fill="${s.skin}"/>
+              <circle cx="42" cy="43.5" r="3.4" fill="#ffffff"/>
+              <circle cx="42.3" cy="43.5" r="1.9" fill="#1e293b"/>
+              <circle cx="43" cy="42.7" r="0.7" fill="#ffffff"/>
+              <circle cx="58" cy="43.5" r="3.4" fill="#ffffff"/>
+              <circle cx="57.7" cy="43.5" r="1.9" fill="#1e293b"/>
+              <circle cx="58.4" cy="42.7" r="0.7" fill="#ffffff"/>
+              <path d="M37.5 39 Q42 37 45.5 39 M54.5 39 Q58 37 62.5 39" stroke="#292524" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+              <path d="M50 43.5 L48.8 49 L51.2 49" stroke="#be8869" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+              ${mouthSvg}
+              ${beardLayer}
+              ${frontBraids}
+              ${frontHair}
+              ${crownLayer}
+              ${extras}
+            </svg>
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== ДАННЫЕ ПЕРСОНАЖЕЙ И ПОСЕРИЙНАЯ ХРОНОЛОГИЯ ====================
+    const SEASON_EPISODES = { 1: 10, 2: 10, 3: 10, 4: 10, 5: 10, 6: 10, 7: 7, 8: 6 };
+
+    const CANON_EVENTS = {
+      '1-4': { title: 'Калеки, бастарды и сломанные вещи', jonJoinsWatch: true, note: 'Джон Сноу принёс клятву братству Ночного Дозора на Стене.' },
+      '1-6': { title: 'Золотая корона', deaths: ['viserys'], note: 'Визерис получил корону, от которой нельзя отвести глаз.' },
+      '1-7': { title: 'Ты побеждаешь или умираешь', deaths: ['robert'], note: 'Король Роберт смертельно ранен на охоте.' },
+      '1-8': { title: 'Острый конец', deaths: ['benjen'], note: 'Бенджен Старк пропал без вести за Стеной.' },
+      '1-9': { title: 'Бейлор', deaths: ['ned'], note: 'Эддард Старк казнён на ступенях Великой септы.' },
+      '1-10': { title: 'Пламя и кровь', deaths: ['drogo'], note: 'В погребальном костре кхала пробудились драконы.' },
+      '3-9': { title: 'Красная свадьба', deaths: ['robb', 'catelyn'], note: 'Ланнистеры передают привет.' },
+      '4-2': { title: 'Лев и Роза', deaths: ['joffrey'], note: 'Король Джоффри отравлен на свадебном пиру.' },
+      '4-8': { title: 'Гора и Змей', deaths: ['oberyn'], note: 'Суд поединком окончился трагедией.' },
+      '4-9': { title: 'Дозорные на Стене', deaths: ['ygritte'], note: '«Ты ничего не знаешь, Джон Сноу...»' },
+      '4-10': { title: 'Дети', deaths: ['tywin'], note: 'Тайвин Ланнистер пал от руки Тириона.' },
+      '5-10': { title: 'Милосердие Матери', deaths: ['stannis', 'jon'], note: '«За Дозор...» — трагический финал пятого сезона.' },
+      '6-2': { title: 'Дом — Чудо Владыки Света!', resurrectJon: true, note: 'Мелисандра вернула Джона Сноу к жизни!' },
+      '6-9': { title: 'Битва бастардов', deaths: ['rickon', 'ramsay'], note: 'Винтерфелл отвоёван ценой тяжёлых потерь.' },
+      '6-10': { title: 'Ветра зимы', deaths: ['margaery', 'sparrow', 'tommen'], note: 'Дикий огонь уничтожил Великую септу Бейлора.' },
+      '7-3': { title: 'Правосудие королевы', deaths: ['olenna'], note: '«Скажи Серсее. Я хочу, чтобы она знала, что это была я».' },
+      '7-7': { title: 'Дракон и Волк', deaths: ['littlefinger'], note: 'Суд в Винтерфелле вынес приговор Мизинцу.' },
+      '8-3': { title: 'Долгая ночь', deaths: ['jorah', 'theon', 'melisandre'], note: 'Битва за Винтерфелл против армии мёртвых.' },
+      '8-5': { title: 'Колокола', deaths: ['varys', 'hound', 'jaime', 'cersei'], note: 'Королевская Гавань пала в огне дракона.' },
+      '8-6': { title: 'Железный Трон (Финал)', deaths: ['daenerys'], note: 'Игра престолов окончена. Королём избран Бран Сломленный.' }
+    };
+
+    const CHARACTERS = [
+      // Старки и Север
+      { id: 'ned', name: 'Эддард (Нед) Старк', house: 'Старки', desc: 'Лорд Винтерфелла и Десница', introSeason: 1, introEp: 0 },
+      { id: 'catelyn', name: 'Кейтилин Старк', house: 'Старки', desc: 'Леди Винтерфелла', introSeason: 1, introEp: 0 },
+      { id: 'robb', name: 'Робб Старк', house: 'Старки', desc: 'Наследник Севера', introSeason: 1, introEp: 0 },
+      { id: 'jon', name: 'Джон Сноу', house: 'Старки', desc: 'Бастард из Винтерфелла', introSeason: 1, introEp: 0 },
+      { id: 'benjen', name: 'Бенджен Старк', house: 'Ночной Дозор', desc: 'Первый разведчик Дозора', introSeason: 1, introEp: 0 },
+      { id: 'arya', name: 'Арья Старк', house: 'Старки', desc: 'Младшая дочь Старков', introSeason: 1, introEp: 0 },
+      { id: 'sansa', name: 'Санса Старк', house: 'Старки', desc: 'Старшая дочь Старков', introSeason: 1, introEp: 0 },
+      { id: 'bran', name: 'Бран Старк', house: 'Старки', desc: 'Юный сын Неда Старка', introSeason: 1, introEp: 0 },
+      { id: 'rickon', name: 'Рикон Старк', house: 'Старки', desc: 'Младший из Старков', introSeason: 1, introEp: 0 },
+      { id: 'theon', name: 'Теон Грейджой', house: 'Старки', desc: 'Воспитанник Винтерфелла', introSeason: 1, introEp: 0 },
+
+      // Ланнистеры и Баратеоны
+      { id: 'robert', name: 'Роберт Баратеон', house: 'Баратеоны', desc: 'Король Семи Королевств', introSeason: 1, introEp: 0 },
+      { id: 'tywin', name: 'Тайвин Ланнистер', house: 'Ланнистеры', desc: 'Глава дома Ланнистеров', introSeason: 1, introEp: 7 },
+      { id: 'tyrion', name: 'Тирион Ланнистер', house: 'Ланнистеры', desc: 'Бес, младший сын Тайвина', introSeason: 1, introEp: 0 },
+      { id: 'cersei', name: 'Серсея Ланнистер', house: 'Ланнистеры', desc: 'Королева Семи Королевств', introSeason: 1, introEp: 0 },
+      { id: 'jaime', name: 'Джейме Ланнистер', house: 'Ланнистеры', desc: 'Цареубийца, рыцарь Гвардии', introSeason: 1, introEp: 0 },
+      { id: 'joffrey', name: 'Джоффри Баратеон', house: 'Баратеоны', desc: 'Наследный принц', introSeason: 1, introEp: 0 },
+      { id: 'tommen', name: 'Томмен Баратеон', house: 'Баратеоны', desc: 'Младший принц', introSeason: 1, introEp: 0 },
+      { id: 'stannis', name: 'Станнис Баратеон', house: 'Баратеоны', desc: 'Лорд Драконьего Камня', introSeason: 2, introEp: 1 },
+      { id: 'davos', name: 'Давос Сиворт', house: 'Баратеоны', desc: 'Луковый рыцарь', introSeason: 2, introEp: 1 },
+
+      // Тиреллы и жрица
+      { id: 'margaery', name: 'Маргери Тирелл', house: 'Тиреллы', desc: 'Амбициозная леди Хайгардена', introSeason: 2, introEp: 3 },
+      { id: 'olenna', name: 'Оленна Тирелл', house: 'Тиреллы', desc: 'Королева Шипов', introSeason: 3, introEp: 2 },
+      { id: 'melisandre', name: 'Мелисандра', house: 'Баратеоны', desc: 'Красная жрица Рглора', introSeason: 2, introEp: 1 },
+
+      // Эссос, Вольный народ и Одиночки
+      { id: 'daenerys', name: 'Дейенерис Таргариен', house: 'Эссос', desc: 'Принцесса в изгнании', introSeason: 1, introEp: 0 },
+      { id: 'viserys', name: 'Визерис Таргариен', house: 'Эссос', desc: 'Нищий король', introSeason: 1, introEp: 0 },
+      { id: 'drogo', name: 'Кхал Дрого', house: 'Эссос', desc: 'Великий кхал дотракийцев', introSeason: 1, introEp: 0 },
+      { id: 'jorah', name: 'Джорах Мормонт', house: 'Эссос', desc: 'Рыцарь-изгнанник', introSeason: 1, introEp: 0 },
+      { id: 'ygritte', name: 'Игритт', house: 'Вольный народ', desc: 'Одичалая лучница', introSeason: 2, introEp: 6 },
+      { id: 'littlefinger', name: 'Петир Бейлиш', house: 'Одиночки', desc: 'Мизинец, мастер над монетой', introSeason: 1, introEp: 3 },
+      { id: 'varys', name: 'Варис', house: 'Одиночки', desc: 'Мастер над шептунами', introSeason: 1, introEp: 3 },
+      { id: 'hound', name: 'Сандор Клиган (Пёс)', house: 'Одиночки', desc: 'Телохранитель принца Джоффри', introSeason: 1, introEp: 0 },
+      { id: 'brienne', name: 'Бриенна Тарт', house: 'Одиночки', desc: 'Дева Тарта', introSeason: 2, introEp: 3 },
+      { id: 'samwell', name: 'Сэмвелл Тарли', house: 'Ночной Дозор', desc: 'Новобранец на Стене', introSeason: 1, introEp: 4 },
+
+      // Новые игроки 3–5 сезонов
+      { id: 'tormund', name: 'Тормунд', house: 'Вольный народ', desc: 'Вождь одичалых', introSeason: 3, introEp: 1 },
+      { id: 'ramsay', name: 'Рамси Болтон', house: 'Старки', desc: 'Бастард Русе Болтона', introSeason: 3, introEp: 2 },
+      { id: 'oberyn', name: 'Оберин Мартелл', house: 'Одиночки', desc: 'Красный Змей из Дорна', introSeason: 4, introEp: 1 },
+      { id: 'sparrow', name: 'Его Воробейшество', house: 'Одиночки', desc: 'Лидер веры в столице', introSeason: 5, introEp: 3 }
+    ];
+
+    const DEFAULT_REWARDS = [
+      { id: 'r1', title: '🍫 Любимая шоколадка или вкусняшка к серии', cost: 50 },
+      { id: 'r2', title: '☕ Кофе / какао в постель или минус одна уборка / посуда', cost: 80 },
+      { id: 'r3', title: '🎬 Выбор фильма или настолки на вечер без споров', cost: 120 },
+      { id: 'r4', title: '💆‍♀️ Расслабляющий массаж спины и шеи (20 минут)', cost: 180 },
+      { id: 'r5', title: '🍣 Доставка любимых роллов или пиццы на вечер', cost: 250 },
+      { id: 'r6', title: '🥂 Ужин в ресторане за счёт Мастера над Монетой', cost: 400 }
+    ];
+
+    const STORAGE_KEY = 'got_westeros_bets_v8';
+
+    const defaultState = {
+      season: 1,
+      episode: 0,
+      balance: 200,
+      bets: {},
+      dead: {},
+      throne: null,
+      survivors: [null, null, null],
+      replacementUsedThisSeason: false,
+      jonWasInFinale: false,
+      jonS5DieBet: false,
+      jonFourthSlotUnlocked: false,
+      jonFourthSlotUsed: false,
+      history: [],
+      rewards: JSON.parse(JSON.stringify(DEFAULT_REWARDS)),
+      redeemed: [],
+      houseFilter: 'Все',
+      finalSettled: false
+    };
+
+    let state = loadState();
+    let currentTab = 'season';
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(defaultState));
+        const parsed = JSON.parse(raw);
+        if (!parsed.rewards) {
+          parsed.rewards = JSON.parse(JSON.stringify(DEFAULT_REWARDS));
+        }
+        return Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+      } catch (e) {
+        return JSON.parse(JSON.stringify(defaultState));
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const colors = {
+        info: 'bg-slate-900/95 border-amber-500/50 text-amber-100',
+        success: 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200',
+        danger: 'bg-red-950/95 border-red-500/60 text-red-200'
+      };
+      el.className = `pointer-events-auto px-3.5 py-2.5 rounded-xl border shadow-xl text-xs font-medium transition-all duration-300 ${colors[type] || colors.info}`;
+      el.innerHTML = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+
+    function getChar(id) {
+      return CHARACTERS.find(c => c.id === id);
+    }
+
+    function getCharMeta(c) {
+      if (c.id === 'jon') {
+        const inWatch = state.season > 1 || (state.season === 1 && state.episode >= 4);
+        return {
+          house: inWatch ? 'Ночной Дозор' : 'Старки',
+          desc: inWatch ? 'Брат Ночного Дозора на Стене' : 'Бастард из Винтерфелла'
+        };
+      }
+      return { house: c.house, desc: c.desc };
+    }
+
+    function isCharIntroduced(c) {
+      if (c.introSeason < state.season) return true;
+      if (c.introSeason > state.season) return false;
+      return c.introEp <= state.episode;
+    }
+
+    function canBetOnChar(c) {
+      if (state.finalSettled || state.dead[c.id]) return false;
+      const isSeasonBetWindow = state.episode < 5;
+      const isDebutNow = c.introSeason === state.season && c.introEp === state.episode && state.episode > 0;
+      return isSeasonBetWindow || isDebutNow;
+    }
+
+    function getActiveCharacters() {
+      return CHARACTERS.filter(c => isCharIntroduced(c) && !state.dead[c.id]);
+    }
+
+    // ==================== ОБНОВЛЕНИЕ ИНТЕРФЕЙСА ====================
+    function renderAll() {
+      const aliveChars = getActiveCharacters();
+      const deadCount = Object.keys(state.dead).length;
+      const isWindowOpen = !state.finalSettled && state.episode < 5;
+
+      document.getElementById('balanceVal').textContent = state.balance;
+      document.getElementById('aliveCountDesk').textContent = aliveChars.length;
+      document.getElementById('deadCountDesk').textContent = deadCount;
+      document.getElementById('deadCountMob').textContent = deadCount;
+
+      const maxEp = SEASON_EPISODES[state.season] || 10;
+      const epTitle = document.getElementById('epTitle');
+      const epStatusLine = document.getElementById('epStatusLine');
+      const actionBtn = document.getElementById('trackerActionBtn');
+
+      if (state.finalSettled) {
+        epTitle.textContent = 'Сезон 8 • Серия 6 (Финал завершён)';
+        epStatusLine.innerHTML = `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-500/40">Игра престолов завершена</span>`;
+        actionBtn.innerHTML = `<button type="button" onclick="showGrandFinaleModal()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold text-xs shadow">🏆 Итог</button>`;
+      } else {
+        epTitle.textContent = state.episode === 0
+          ? `Сезон ${state.season} • Старт сезона (до 1-й серии)`
+          : `Сезон ${state.season} • Серия ${state.episode} из ${maxEp}`;
+
+        if (isWindowOpen) {
+          epStatusLine.innerHTML = `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">🟢 Ставки открыты (до 5-й серии)</span>`;
+        } else {
+          epStatusLine.innerHTML = `<span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-800 text-amber-300/90 border border-slate-700">🔒 Основные ставки закрыты</span>`;
+        }
+
+        if (state.episode < maxEp) {
+          actionBtn.innerHTML = `<button type="button" onclick="advanceEpisode()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold text-xs shadow">▶️ Серия ${state.episode + 1} просмотрена</button>`;
+        } else {
+          actionBtn.innerHTML = `<button type="button" onclick="settleSeason()" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold text-xs shadow">⚖️ Итоги Сезона ${state.season}</button>`;
+        }
+      }
+
+      renderFilters();
+      renderSeasonGrid();
+      renderFinaleTab();
+      renderDeadTab();
+      renderHistoryTab();
+    }
+
+    function renderFilters() {
+      const houses = ['Все', 'Старки', 'Ланнистеры', 'Баратеоны', 'Тиреллы', 'Эссос', 'Ночной Дозор', 'Вольный народ', 'Одиночки'];
+      document.getElementById('houseFilters').innerHTML = houses.map(h => `
+        <button type="button" onclick="setHouseFilter('${h}')" class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+          state.houseFilter === h
+            ? 'bg-amber-400/20 text-amber-200 border border-amber-400'
+            : 'bg-[#141924] text-slate-400 border border-white/10 hover:text-slate-200'
+        }">${h}</button>
+      `).join('');
+    }
+
+    function setHouseFilter(h) {
+      state.houseFilter = h;
+      saveState();
+      renderFilters();
+      renderSeasonGrid();
+    }
+
+    function renderSeasonGrid() {
+      const banner = document.getElementById('seasonBanner');
+      const isWindowOpen = !state.finalSettled && state.episode < 5;
+
+      if (state.finalSettled) {
+        banner.innerHTML = `
+          <div class="gold-card rounded-xl p-3 text-xs text-amber-200 font-medium">
+            👑 Финал 8 сезона завершён. Ниже — герои, пережившие Игру Престолов.
+          </div>`;
+      } else if (isWindowOpen) {
+        banner.innerHTML = `
+          <div class="bg-gradient-to-r from-emerald-950/60 to-[#141924] border border-emerald-500/40 rounded-xl p-3 text-xs">
+            <div class="font-bold text-emerald-300 text-sm mb-0.5">🎲 Приём ставок открыт (до 5-й серии Сезона ${state.season})</div>
+            <div class="text-slate-300 leading-relaxed">
+              После каждой новой серии появляются свежие герои, и на них можно сразу поставить! После 5-й серии ставки на текущий сезон закроются.
+            </div>
+          </div>`;
+      } else {
+        banner.innerHTML = `
+          <div class="gold-card rounded-xl p-3 text-xs">
+            <div class="font-bold text-amber-300 mb-0.5">🍿 Решающая половина Сезона ${state.season} (серии 5–${SEASON_EPISODES[state.season]})</div>
+            <div class="text-slate-400">Основные ставки закрыты. Если в серии появится новый персонаж — на него можно будет сделать ставку в момент его дебюта.</div>
+          </div>`;
+      }
+
+      let chars = getActiveCharacters();
+      if (state.houseFilter !== 'Все') {
+        chars = chars.filter(c => getCharMeta(c).house === state.houseFilter);
+      }
+
+      document.getElementById('charGrid').innerHTML = chars.map(c => {
+        const meta = getCharMeta(c);
+        const bet = state.bets[c.id];
+        const canBet = canBetOnChar(c);
+        const isNewNow = c.introSeason === state.season && c.introEp === state.episode && state.episode > 0;
+        const isThrone = state.throne === c.id;
+        const isSurv = state.survivors.includes(c.id) || (state.jonFourthSlotUsed && c.id === 'jon');
+
+        let cardBorder = 'border-white/10';
+        if (bet) {
+          cardBorder = bet.type === 'survive'
+            ? 'border-emerald-500/55 bg-gradient-to-b from-emerald-950/25 to-[#141924]'
+            : 'border-red-500/55 bg-gradient-to-b from-red-950/25 to-[#141924]';
+        } else if (isNewNow) {
+          cardBorder = 'border-blue-500/60 bg-gradient-to-b from-blue-950/25 to-[#141924]';
+        }
+
+        let betTag = `<div class="w-full py-1 px-2 rounded-lg text-[11px] font-medium bg-white/5 text-slate-400">${canBet ? '+ Поставить' : 'Без ставки'}</div>`;
+        if (bet) {
+          betTag = bet.type === 'survive'
+            ? `<div class="w-full py-1 px-2 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">🛡️ Выживет • ${bet.amount} Д</div>`
+            : `<div class="w-full py-1 px-2 rounded-lg text-[11px] font-bold bg-red-500/15 text-red-400 border border-red-500/30">💀 Умрёт • ${bet.amount} Д</div>`;
+        }
+
+        return `
+          <div onclick="openBetModal('${c.id}')" class="bg-[#141924] border ${cardBorder} rounded-2xl p-3 flex flex-col items-center text-center cursor-pointer active:scale-[0.97] transition relative">
+            <div class="relative mb-2">
+              ${buildAvatarHTML(c, 78)}
+              ${isNewNow ? `<span class="absolute -top-1 -right-2 bg-blue-600 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border border-[#090c12]">NEW</span>` : ''}
+              ${isThrone ? `<span class="absolute -bottom-1 -right-1 bg-[#141924] border border-amber-400 rounded-full w-6 h-6 text-xs flex items-center justify-center shadow" title="Железный Трон">👑</span>` : (isSurv ? `<span class="absolute -bottom-1 -right-1 bg-[#141924] border border-emerald-400 rounded-full w-6 h-6 text-xs flex items-center justify-center shadow" title="Выживший в финале">🛡️</span>` : '')}
+            </div>
+            <div class="font-bold text-xs sm:text-sm text-slate-100 leading-tight mb-0.5 line-clamp-1">${c.name}</div>
+            <div class="text-[10px] text-slate-400 mb-2">${meta.house}</div>
+            ${betTag}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== МОДАЛКА СТАВКИ НА ПЕРСОНАЖА ====================
+    function openBetModal(charId) {
+      const c = getChar(charId);
+      const meta = getCharMeta(c);
+      const existing = state.bets[charId];
+      const modal = document.getElementById('betModalContent');
+
+      if (!canBetOnChar(c)) {
+        modal.innerHTML = `
+          <div class="text-center">
+            <div class="flex justify-center mb-2">${buildAvatarHTML(c, 84)}</div>
+            <h3 class="font-got text-2xl font-bold text-amber-100">${c.name}</h3>
+            <p class="text-xs text-slate-400 mt-0.5 mb-3">${meta.desc}</p>
+            <div class="bg-[#0f131c] border border-white/10 p-3 rounded-xl text-xs mb-4">
+              ${existing
+                ? `Ставка на Сезон ${state.season}: <strong class="${existing.type === 'survive' ? 'text-emerald-400' : 'text-red-400'}">${existing.type === 'survive' ? 'Выживет (×2)' : 'Умрёт (×3)'} — ${existing.amount} Д</strong>`
+                : 'Окно ставок на этот сезон закрыто после 5-й серии. Новые ставки откроются в начале следующего сезона.'}
+            </div>
+            <button type="button" onclick="closeModal('betModal')" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-200 font-semibold text-xs">Закрыть</button>
+          </div>
+        `;
+        openModal('betModal');
+        return;
+      }
+
+      const maxAvail = state.balance + (existing ? existing.amount : 0);
+      if (maxAvail <= 0) {
+        modal.innerHTML = `
+          <div class="text-center py-2">
+            <h3 class="font-got text-xl font-bold text-amber-200">Недостаточно монет</h3>
+            <p class="text-xs text-slate-400 mt-1 mb-4">Весь банк распределён по другим героям. Снимите любую ставку, чтобы освободить монеты.</p>
+            <button type="button" onclick="closeModal('betModal')" class="w-full py-2.5 rounded-xl bg-slate-800 text-slate-200 font-semibold text-xs">Понятно</button>
+          </div>
+        `;
+        openModal('betModal');
+        return;
+      }
+
+      const initType = existing ? existing.type : 'survive';
+      const initAmt = existing ? existing.amount : Math.min(20, maxAvail);
+
+      modal.innerHTML = `
+        <div class="flex items-center gap-3 pb-3 border-b border-white/10">
+          ${buildAvatarHTML(c, 68)}
+          <div>
+            <h3 class="font-got text-xl font-bold text-amber-100">${c.name}</h3>
+            <p class="text-xs text-slate-400">${meta.desc}</p>
+            <p class="text-[11px] text-amber-300 mt-1">Доступно в банке: <strong>${maxAvail} Д</strong></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 my-3.5">
+          <button type="button" id="btnTypeSurvive" onclick="selectBetType('survive')" class="p-3 rounded-xl border text-left transition">
+            <div class="text-xs font-bold text-emerald-400">🛡️ Точно ВЫЖИВЕТ</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Выплата: <strong>×2</strong></div>
+          </button>
+          <button type="button" id="btnTypeDie" onclick="selectBetType('die')" class="p-3 rounded-xl border text-left transition">
+            <div class="text-xs font-bold text-red-400">💀 Точно УМРЁТ</div>
+            <div class="text-[11px] text-slate-300 mt-0.5">Выплата: <strong>×3</strong></div>
+          </button>
+        </div>
+
+        <div class="flex justify-between items-center text-xs mb-1.5">
+          <span class="text-slate-300">Сумма ставки:</span>
+          <span class="text-base font-extrabold text-amber-200"><span id="betAmtLabel">${initAmt}</span> Д</span>
+        </div>
+        <input type="range" id="betRange" min="5" max="${maxAvail}" step="5" value="${initAmt}" oninput="updateBetLabel(this.value)" class="w-full accent-amber-400" />
+
+        <div class="grid grid-cols-4 gap-1.5 my-3">
+          <button type="button" onclick="setBetRange(10, ${maxAvail})" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-200 border border-white/10">10 Д</button>
+          <button type="button" onclick="setBetRange(25, ${maxAvail})" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-200 border border-white/10">25 Д</button>
+          <button type="button" onclick="setBetRange(50, ${maxAvail})" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-200 border border-white/10">50 Д</button>
+          <button type="button" onclick="setBetRange(${maxAvail}, ${maxAvail})" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-amber-200 border border-white/10">Ва-банк</button>
+        </div>
+
+        <div class="flex gap-2 mt-4">
+          ${existing ? `<button type="button" onclick="removeBet('${charId}')" class="flex-1 py-2.5 rounded-xl bg-red-950/70 text-red-300 border border-red-800/50 text-xs font-bold">Снять</button>` : ''}
+          <button type="button" onclick="confirmBet('${charId}', ${maxAvail})" class="flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold text-xs shadow">Подтвердить ставку</button>
+        </div>
+      `;
+      window._tempBetType = initType;
+      selectBetType(initType);
+      openModal('betModal');
+    }
+
+    function selectBetType(t) {
+      window._tempBetType = t;
+      const bS = document.getElementById('btnTypeSurvive');
+      const bD = document.getElementById('btnTypeDie');
+      if (t === 'survive') {
+        bS.className = 'p-3 rounded-xl border-2 border-emerald-500 bg-emerald-950/60 text-left transition';
+        bD.className = 'p-3 rounded-xl border border-white/10 bg-[#0f131c] text-left opacity-70 transition';
+      } else {
+        bD.className = 'p-3 rounded-xl border-2 border-red-500 bg-red-950/60 text-left transition';
+        bS.className = 'p-3 rounded-xl border border-white/10 bg-[#0f131c] text-left opacity-70 transition';
+      }
+    }
+
+    function updateBetLabel(v) {
+      document.getElementById('betAmtLabel').textContent = v;
+    }
+
+    function setBetRange(v, maxAvail) {
+      const clamped = Math.min(v, maxAvail);
+      document.getElementById('betRange').value = clamped;
+      updateBetLabel(clamped);
+    }
+
+    function confirmBet(charId, maxAvail) {
+      const amt = parseInt(document.getElementById('betRange').value, 10) || 5;
+      state.balance = maxAvail - amt;
+      state.bets[charId] = { type: window._tempBetType, amount: amt };
+      saveState();
+      closeModal('betModal');
+      renderAll();
+      haptic('success');
+      const c = getChar(charId);
+      showToast(`Ставка принята: <strong>${amt} Д</strong> на ${c.name}`, 'success');
+    }
+
+    function removeBet(charId) {
+      const existing = state.bets[charId];
+      if (existing) {
+        state.balance += existing.amount;
+        delete state.bets[charId];
+      }
+      saveState();
+      closeModal('betModal');
+      renderAll();
+      showToast('Ставка снята, монеты возвращены в банк', 'info');
+    }
+
+    // ==================== ХРОНОЛОГИЯ СЕРИЙ И ПРОМЕЖУТОЧНЫЕ ИТОГИ ====================
+    function advanceEpisode() {
+      const maxEp = SEASON_EPISODES[state.season] || 10;
+      if (state.episode >= maxEp) return;
+
+      state.episode += 1;
+      const key = `${state.season}-${state.episode}`;
+      const ev = CANON_EVENTS[key];
+      let eventHtml = '';
+
+      const newcomersNow = CHARACTERS.filter(c => c.introSeason === state.season && c.introEp === state.episode);
+      if (newcomersNow.length > 0) {
+        const cardsHtml = newcomersNow.map(c => `
+          <div class="flex items-center gap-3 bg-[#0f131c] border border-blue-500/40 p-2.5 rounded-xl text-left">
+            <div class="shrink-0">${buildAvatarHTML(c, 50)}</div>
+            <div>
+              <div class="font-bold text-sm text-blue-200">${c.name}</div>
+              <div class="text-[11px] text-slate-400">${c.desc} • Дом: ${c.house}</div>
+            </div>
+          </div>
+        `).join('');
+
+        eventHtml += `
+          <div class="text-center mb-3">
+            <div class="text-2xl mb-0.5">🆕⚔️</div>
+            <div class="text-[10px] uppercase tracking-widest text-blue-400 font-bold">Серия ${state.season}×${String(state.episode).padStart(2, '0')} • Новые лица</div>
+            <h3 class="font-got text-xl font-bold text-blue-200 mt-0.5 mb-2">В игру вступают новые герои!</h3>
+            <div class="space-y-2">${cardsHtml}</div>
+            <div class="text-[11px] text-emerald-400 mt-2">На новичков можно сразу сделать ставку!</div>
+          </div>
+        `;
+      }
+
+      if (ev && ev.jonJoinsWatch) {
+        const jon = getChar('jon');
+        eventHtml += `
+          <div class="text-center mb-3">
+            <div class="text-2xl mb-0.5">🖤❄️</div>
+            <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Серия 1×04 • ${ev.title}</div>
+            <h3 class="font-got text-xl font-bold text-slate-100 mt-0.5">Джон Сноу принял чёрное</h3>
+            <div class="flex justify-center my-2">${buildAvatarHTML(jon, 66)}</div>
+            <p class="text-xs text-slate-300">${ev.note}</p>
+          </div>
+        `;
+      }
+
+      if (ev && ev.resurrectJon && state.dead['jon']) {
+        delete state.dead['jon'];
+        const jon = getChar('jon');
+        let bonusBlock = '';
+
+        if (state.jonS5DieBet) {
+          state.balance += 75;
+          state.jonS5DieBet = false;
+          bonusBlock += `
+            <div class="mt-2.5 p-2.5 rounded-xl bg-emerald-950/75 border border-emerald-500/50 text-emerald-200 text-xs">
+              🔥 <strong>Секретный бонус «За Дозор!»: +75 Д</strong> за угаданный клиффхэнгер 5 сезона!
+            </div>`;
+        }
+
+        if (state.jonWasInFinale && !state.jonFourthSlotUnlocked) {
+          state.jonFourthSlotUnlocked = true;
+          bonusBlock += `
+            <div class="mt-2 p-2.5 rounded-xl bg-amber-950/70 border border-amber-400/55 text-amber-100 text-xs">
+              🛡️ Джон Сноу стоял у вас в финале до 5×10! Во вкладке <strong>«Финал»</strong> открыт <strong>4-й бонусный слот</strong>, чтобы вернуть его бесплатно.
+            </div>`;
+        }
+
+        eventHtml += `
+          <div class="text-center mb-3">
+            <div class="text-3xl mb-1">🔥🐺</div>
+            <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Серия 6×02 • ${ev.title}</div>
+            <h3 class="font-got text-2xl font-bold text-amber-200 mt-0.5">Владыка Света вернул его!</h3>
+            <div class="flex justify-center my-2.5">${buildAvatarHTML(jon, 82)}</div>
+            <p class="text-xs text-slate-300">${ev.note}</p>
+            ${bonusBlock}
+          </div>
+        `;
+        haptic('success');
+      }
+
+      if (ev && ev.deaths && ev.deaths.length > 0) {
+        haptic('error');
+        const deadRows = ev.deaths.map(id => {
+          state.dead[id] = `${state.season}×${String(state.episode).padStart(2, '0')}`;
+
+          if (id === 'jon' && state.season === 5) {
+            if (state.survivors.includes('jon') || state.throne === 'jon') {
+              state.jonWasInFinale = true;
+            }
+          }
+
+          const c = getChar(id);
+          const bet = state.bets[id];
+          let betMsg = `<span class="text-slate-500">Ставки в этом сезоне не было</span>`;
+          if (bet) {
+            betMsg = bet.type === 'die'
+              ? `<span class="text-emerald-400 font-bold">Ставка на гибель сыграла! Выплата ×3 (${bet.amount * 3} Д)</span>`
+              : `<span class="text-red-400">Ставка на выживание (${bet.amount} Д) сгорела</span>`;
+          }
+
+          return `
+            <div class="flex items-center gap-3 bg-[#0f131c] border border-red-900/50 p-2.5 rounded-xl text-left">
+              <div class="grayscale shrink-0">${buildAvatarHTML(c, 52)}</div>
+              <div>
+                <div class="font-bold text-sm text-red-300">${c.name}</div>
+                <div class="text-[11px] mt-0.5">${betMsg}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        eventHtml += `
+          <div class="text-center mb-3">
+            <div class="text-2xl mb-0.5">💀</div>
+            <div class="text-[10px] uppercase tracking-widest text-red-400 font-bold">Серия ${state.season}×${String(state.episode).padStart(2, '0')} • ${ev.title}</div>
+            <h3 class="font-got text-2xl font-bold text-red-400 mt-0.5">Валар Моргулис</h3>
+            <p class="text-xs text-slate-400 italic mt-0.5 mb-2.5">${ev.note}</p>
+            <div class="space-y-2">${deadRows}</div>
+          </div>
+        `;
+      }
+
+      if (state.episode === 5) {
+        eventHtml += `
+          <div class="p-2.5 rounded-xl bg-amber-950/40 border border-amber-500/30 text-amber-200 text-xs text-center mb-2">
+            🔒 <strong>Половина Сезона ${state.season} позади!</strong> Основные ставки на сезон зафиксированы до финала.
+          </div>
+        `;
+      }
+
+      const isSeasonEnd = state.episode === maxEp;
+      saveState();
+      renderAll();
+
+      if (isSeasonEnd) {
+        settleSeason(eventHtml);
+      } else if (eventHtml) {
+        document.getElementById('eventModalContent').innerHTML = `
+          ${eventHtml}
+          <button type="button" onclick="closeModal('eventModal')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold text-xs shadow mt-2">
+            Продолжить
+          </button>
+        `;
+        openModal('eventModal');
+      } else {
+        showToast(`Серия <strong>${state.season}×${String(state.episode).padStart(2, '0')}</strong> просмотрена.`, 'info');
+      }
+    }
+
+    function settleSeason(prefixHtml = '') {
+      const finishedSeason = state.season;
+      let totalWon = 0;
+      const details = [];
+
+      Object.entries(state.bets).forEach(([charId, bet]) => {
+        const c = getChar(charId);
+        const diedThisSeason = Boolean(state.dead[charId]);
+
+        if (finishedSeason === 5 && charId === 'jon' && bet.type === 'die') {
+          state.jonS5DieBet = true;
+        }
+
+        if (bet.type === 'survive') {
+          if (!diedThisSeason) {
+            const payout = bet.amount * 2;
+            totalWon += payout;
+            details.push({ name: c.name, res: 'Выжил (×2)', diff: `+${payout} Д`, win: true });
+          } else {
+            details.push({ name: c.name, res: 'Погиб', diff: `-${bet.amount} Д`, win: false });
+          }
+        } else {
+          if (diedThisSeason) {
+            const payout = bet.amount * 3;
+            totalWon += payout;
+            details.push({ name: c.name, res: 'Погиб (×3)', diff: `+${payout} Д`, win: true });
+          } else {
+            details.push({ name: c.name, res: 'Выжил', diff: `-${bet.amount} Д`, win: false });
+          }
+        }
+      });
+
+      state.balance += totalWon;
+      state.bets = {};
+
+      state.history.unshift({
+        season: finishedSeason,
+        won: totalWon,
+        balanceAfter: state.balance,
+        details
+      });
+
+      if (finishedSeason < 8) {
+        state.season = finishedSeason + 1;
+        state.episode = 0;
+        state.replacementUsedThisSeason = false;
+      } else {
+        state.finalSettled = true;
+      }
+
+      saveState();
+      renderAll();
+
+      const listHtml = details.length
+        ? details.map(d => `
+            <div class="flex justify-between items-center text-xs py-1.5 border-b border-white/5 last:border-0">
+              <span class="text-slate-200">${d.name} <span class="text-slate-400">(${d.res})</span></span>
+              <span class="font-bold ${d.win ? 'text-emerald-400' : 'text-red-400'}">${d.diff}</span>
+            </div>`).join('')
+        : `<div class="text-xs text-slate-400 text-center py-2">В этом сезоне ставок не было.</div>`;
+
+      const actionBtnHtml = finishedSeason === 8
+        ? `<button type="button" onclick="showGrandFinaleModal()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold text-xs shadow mt-3">👑 Подвести итоги Глобального Финала</button>`
+        : `<button type="button" onclick="closeModal('eventModal')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold text-xs shadow mt-3">Открыть ставки Сезона ${state.season} →</button>`;
+
+      document.getElementById('eventModalContent').innerHTML = `
+        ${prefixHtml}
+        <div class="text-center pb-2.5 border-b border-white/10">
+          <div class="text-2xl">⚖️</div>
+          <h3 class="font-got text-2xl font-bold text-amber-300">Промежуточные итоги: Сезон ${finishedSeason}</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Выплачено: <strong class="text-emerald-400">+${totalWon} Д</strong> • Текущий банк: <strong class="text-amber-200">${state.balance} Д</strong></p>
+        </div>
+        <div class="mt-3 bg-[#0f131c] border border-white/10 rounded-xl p-3 max-h-48 overflow-y-auto">
+          ${listHtml}
+        </div>
+        ${actionBtnHtml}
+      `;
+      openModal('eventModal');
+    }
+
+    function showGrandFinaleModal() {
+      let finaleBonus = 0;
+      const lines = [];
+
+      if (state.throne) {
+        const tc = getChar(state.throne);
+        const wonThrone = state.throne === 'bran';
+        if (wonThrone) finaleBonus += 250;
+        lines.push(`
+          <div class="flex justify-between items-center text-xs py-1.5 border-b border-white/5">
+            <span>👑 Железный Трон (${tc.name})</span>
+            <strong class="${wonThrone ? 'text-emerald-400' : 'text-red-400'}">${wonThrone ? '+250 Д' : 'Не угадано'}</strong>
+          </div>`);
+      }
+
+      const allSurv = [...state.survivors];
+      if (state.jonFourthSlotUsed) allSurv.push('jon');
+
+      allSurv.forEach((sid, idx) => {
+        if (!sid) return;
+        const sc = getChar(sid);
+        const alive = !state.dead[sid];
+        if (alive) finaleBonus += 100;
+        lines.push(`
+          <div class="flex justify-between items-center text-xs py-1.5 border-b border-white/5 last:border-0">
+            <span>🛡️ Выживший #${idx + 1} (${sc.name})</span>
+            <strong class="${alive ? 'text-emerald-400' : 'text-red-400'}">${alive ? '+100 Д' : 'Погиб'}</strong>
+          </div>`);
+      });
+
+      if (!state._finaleBonusCredited && finaleBonus > 0) {
+        state.balance += finaleBonus;
+        state._finaleBonusCredited = true;
+        saveState();
+        renderAll();
+      }
+
+      document.getElementById('eventModalContent').innerHTML = `
+        <div class="text-center">
+          <div class="text-4xl mb-1">🏆👑</div>
+          <h3 class="font-got text-2xl font-bold text-amber-300">ФИНАЛ ИГРЫ ПРЕСТОЛОВ</h3>
+          <p class="text-xs text-slate-400 mt-0.5 mb-3">Расчёт глобальных пророчеств 8 сезона</p>
+          <div class="bg-[#0f131c] border border-white/10 rounded-xl p-3 text-left mb-3">
+            ${lines.length ? lines.join('') : '<div class="text-xs text-slate-500 text-center">Глобальные слоты не были заполнены</div>'}
+          </div>
+          <div class="text-sm font-bold text-slate-200 mb-3">
+            Итоговый капитал: <span class="text-xl text-amber-300">${state.balance} Д</span>
+          </div>
+          <button type="button" onclick="closeModal('eventModal')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold text-xs shadow">Закрыть</button>
+        </div>
+      `;
+      openModal('eventModal');
+    }
+
+    // ==================== ВКЛАДКА 2: ГЛОБАЛЬНЫЙ ФИНАЛ ====================
+    function renderFinaleTab() {
+      document.getElementById('throneSlot').innerHTML = renderSingleFinaleSlot('throne', 0, state.throne, 'Выбрать правителя');
+
+      document.getElementById('survivorsSlots').innerHTML = [0, 1, 2].map(idx =>
+        renderSingleFinaleSlot('survivor', idx, state.survivors[idx], `Слот #${idx + 1}`)
+      ).join('');
+
+      const jonArea = document.getElementById('jonFourthSlotArea');
+      if (state.jonFourthSlotUnlocked && !state.dead['jon']) {
+        const jon = getChar('jon');
+        if (state.jonFourthSlotUsed) {
+          jonArea.innerHTML = `
+            <div class="mt-3.5 p-3 rounded-xl bg-gradient-to-r from-amber-950/60 to-[#0f131c] border border-amber-400/60 ruby-glow flex items-center justify-between gap-3">
+              <div class="flex items-center gap-2.5">
+                ${buildAvatarHTML(jon, 50)}
+                <div>
+                  <div class="text-xs font-bold text-amber-200">🔥 Выживший #4: Джон Сноу</div>
+                  <div class="text-[11px] text-emerald-400">Возвращён в прогноз (+100 Д в финале)</div>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-amber-300">Активен</span>
+            </div>`;
+        } else {
+          jonArea.innerHTML = `
+            <div class="mt-3.5 p-3.5 rounded-xl bg-gradient-to-r from-red-950/60 to-amber-950/50 border border-amber-400/60 text-center">
+              <div class="font-bold text-sm text-amber-200">🔥 Джон Сноу вернулся к жизни!</div>
+              <p class="text-xs text-slate-300 mt-1 mb-2.5">Он был в вашем списке выживших до 5 сезона. Вернуть его <strong>4-м игроком</strong> бесплатно?</p>
+              <button type="button" onclick="claimJonFourthSlot()" class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-bold text-xs shadow">
+                🐺 Добавить Джона 4-м выжившим
+              </button>
+            </div>`;
+        }
+      } else {
+        jonArea.innerHTML = '';
+      }
+    }
+
+    function renderSingleFinaleSlot(kind, idx, charId, placeholder) {
+      if (!charId) {
+        return `
+          <div onclick="openFinalePicker('${kind}', ${idx})" class="bg-[#0f131c] border border-dashed border-amber-500/40 hover:border-amber-400 rounded-xl p-3 flex flex-col items-center justify-center min-h-[128px] cursor-pointer transition">
+            <div class="text-xl text-amber-400/70 mb-1">+</div>
+            <div class="text-[11px] text-slate-400 text-center">${placeholder}</div>
+          </div>`;
+      }
+      const c = getChar(charId);
+      const isDead = Boolean(state.dead[charId]);
+      return `
+        <div onclick="openFinalePicker('${kind}', ${idx})" class="bg-[#0f131c] border ${isDead ? 'border-red-800/70 opacity-75' : 'border-amber-400/60'} rounded-xl p-2.5 flex flex-col items-center justify-center text-center min-h-[128px] cursor-pointer transition">
+          <div class="${isDead ? 'grayscale' : ''} mb-1.5">${buildAvatarHTML(c, 58)}</div>
+          <div class="text-[11px] font-bold text-slate-100 leading-tight line-clamp-1">${c.name}</div>
+          ${isDead
+            ? `<div class="text-[10px] text-red-400 font-bold mt-1">💀 Погиб</div>`
+            : `<div class="text-[10px] text-amber-300 mt-1">Изменить</div>`}
+        </div>`;
+    }
+
+    function claimJonFourthSlot() {
+      state.jonFourthSlotUsed = true;
+      saveState();
+      renderAll();
+      haptic('success');
+      showToast('🐺 Джон Сноу возвращён 4-м выжившим в прогноз на финал!', 'success');
+    }
+
+    function openFinalePicker(kind, idx) {
+      if (state.finalSettled) return;
+      const currentId = kind === 'throne' ? state.throne : state.survivors[idx];
+      const isInitialSetup = state.season === 1 && state.episode === 0;
+      const isCurrentDead = currentId && Boolean(state.dead[currentId]);
+      const requiresFee = currentId && !isInitialSetup && !isCurrentDead;
+      const isWindowOpen = state.episode < 5;
+
+      if (!isWindowOpen && !isCurrentDead) {
+        showToast('Изменение живого героя в финальном прогнозе доступно только до 5-й серии сезона!', 'info');
+        return;
+      }
+      if (requiresFee && state.replacementUsedThisSeason) {
+        showToast('В этом сезоне вы уже использовали 1 платную замену!', 'danger');
+        return;
+      }
+      if (requiresFee && state.balance < 25) {
+        showToast('Для замены живого претендента нужно 25 Д!', 'danger');
+        return;
+      }
+
+      const alive = getActiveCharacters().filter(c => {
+        if (kind === 'survivor') {
+          return !state.survivors.includes(c.id) || c.id === currentId;
+        }
+        return true;
+      });
+
+      document.getElementById('pickerModalContent').innerHTML = `
+        <div class="flex justify-between items-center pb-2.5 border-b border-white/10">
+          <div>
+            <h3 class="font-got text-xl font-bold text-amber-300">
+              ${kind === 'throne' ? '👑 Претендент на Железный Трон' : `🛡️ Выживший в финале #${idx + 1}`}
+            </h3>
+            <p class="text-[11px] text-slate-400">${requiresFee ? 'Замена живого героя спишет 25 Д' : 'Выбор бесплатный (0 Д)'}</p>
+          </div>
+          <button type="button" onclick="closeModal('pickerModal')" class="text-slate-400 hover:text-white px-2">✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mt-3">
+          ${alive.map(c => `
+            <div onclick="setFinaleSlot('${kind}', ${idx}, '${c.id}', ${requiresFee})" class="bg-[#0f131c] hover:bg-slate-800 border border-white/10 hover:border-amber-400/50 rounded-xl p-2 text-center cursor-pointer transition flex flex-col items-center">
+              ${buildAvatarHTML(c, 52)}
+              <div class="text-[11px] font-bold text-slate-100 mt-1.5 leading-tight">${c.name}</div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+      openModal('pickerModal');
+    }
+
+    function setFinaleSlot(kind, idx, charId, chargeFee) {
+      if (chargeFee) {
+        state.balance -= 25;
+        state.replacementUsedThisSeason = true;
+      }
+      if (kind === 'throne') {
+        state.throne = charId;
+      } else {
+        state.survivors[idx] = charId;
+      }
+      saveState();
+      closeModal('pickerModal');
+      renderAll();
+      haptic('success');
+      showToast(`Прогноз обновлён: <strong>${getChar(charId).name}</strong>`, 'success');
+    }
+
+    // ==================== ВКЛАДКА 3: ЧЕРТОГ ЛИКОВ ====================
+    function renderDeadTab() {
+      const deadIds = Object.keys(state.dead);
+      const grid = document.getElementById('deadGrid');
+      const empty = document.getElementById('deadEmpty');
+
+      if (deadIds.length === 0) {
+        grid.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+      }
+      empty.style.display = 'none';
+      grid.innerHTML = deadIds.map(id => {
+        const c = getChar(id);
+        const meta = getCharMeta(c);
+        return `
+          <div class="bg-[#141924]/80 border border-red-950/80 rounded-2xl p-3 flex flex-col items-center text-center opacity-80">
+            <div class="grayscale mb-2">${buildAvatarHTML(c, 72)}</div>
+            <div class="font-bold text-xs text-slate-300 line-through">${c.name}</div>
+            <div class="text-[10px] text-slate-500 mb-1.5">${meta.house}</div>
+            <div class="w-full py-1 px-2 rounded-lg text-[10px] font-bold bg-red-950/70 text-red-400">💀 Серия ${state.dead[id]}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== ВКЛАДКА 4: ИТОГИ И ПРИЗЫ ====================
+    function renderHistoryTab() {
+      document.getElementById('rewardsList').innerHTML = state.rewards.map(r => {
+        const canAfford = state.balance >= r.cost;
+        return `
+          <div class="bg-[#0f131c] border border-white/10 rounded-xl p-3 flex flex-col justify-between gap-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="text-xs font-semibold text-amber-100 leading-snug">${r.title}</div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="openEditRewardModal('${r.id}')" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px]" title="Изменить награду">✏️</button>
+                <button type="button" onclick="deleteReward('${r.id}')" class="p-1 rounded bg-slate-800 hover:bg-red-950 text-slate-400 hover:text-red-300 text-[11px]" title="Удалить награду">🗑️</button>
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-1 border-t border-white/5">
+              <div class="text-xs font-extrabold text-amber-300">${r.cost} Д</div>
+              <button type="button" onclick="redeemReward('${r.id}')" ${canAfford ? '' : 'disabled'} class="px-3 py-1.5 rounded-lg text-xs font-bold shrink-0 ${
+                canAfford ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 shadow' : 'bg-slate-800 text-slate-500 cursor-not-allowed'
+              }">
+                Забрать
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('redeemedList').innerHTML = state.redeemed.map(item => `
+        <div class="flex justify-between items-center bg-emerald-950/30 border border-emerald-800/40 px-3 py-1.5 rounded-lg text-xs">
+          <span class="text-emerald-300">✓ ${item.title}</span>
+          <span class="text-slate-400">Сезон ${item.season} (-${item.cost} Д)</span>
+        </div>
+      `).join('');
+
+      const list = document.getElementById('historyList');
+      if (state.history.length === 0) {
+        list.innerHTML = `<div class="gold-card rounded-xl p-5 text-center text-xs text-slate-500">Завершённых сезонов пока нет. Промежуточные итоги появятся после 10-й серии 1 сезона.</div>`;
+        return;
+      }
+
+      list.innerHTML = state.history.map(h => `
+        <div class="gold-card rounded-xl p-3.5">
+          <div class="flex justify-between items-center pb-2 mb-2 border-b border-white/10 text-xs font-bold">
+            <span class="font-got text-lg text-amber-300">Сезон ${h.season}</span>
+            <span class="text-emerald-400">Выплата: +${h.won} Д • Банк: ${h.balanceAfter} Д</span>
+          </div>
+          ${h.details.length
+            ? h.details.map(d => `
+                <div class="flex justify-between text-xs py-1">
+                  <span class="text-slate-300">${d.name} (${d.res})</span>
+                  <strong class="${d.win ? 'text-emerald-400' : 'text-red-400'}">${d.diff}</strong>
+                </div>`).join('')
+            : `<div class="text-xs text-slate-500">В этом сезоне ставок не было</div>`}
+        </div>
+      `).join('');
+    }
+
+    function redeemReward(id) {
+      const r = state.rewards.find(x => x.id === id);
+      if (!r || state.balance < r.cost) return;
+      state.balance -= r.cost;
+      state.redeemed.unshift({ title: r.title, cost: r.cost, season: state.season });
+      saveState();
+      renderAll();
+      haptic('success');
+      showToast(`🎁 Получен приз: <strong>${r.title}</strong>!`, 'success');
+    }
+
+    function openAddRewardModal() {
+      document.getElementById('masterModalContent').innerHTML = `
+        <h3 class="font-got text-xl font-bold text-amber-300 mb-3">Добавить свой приз</h3>
+        <div class="space-y-2.5 text-xs">
+          <input type="text" id="newRewTitle" placeholder="Название желания (например: 🍕 Пицца на вечер)" class="w-full bg-[#0f131c] border border-white/15 rounded-xl px-3 py-2 text-slate-100" />
+          <input type="number" id="newRewCost" value="100" min="5" step="5" class="w-full bg-[#0f131c] border border-white/15 rounded-xl px-3 py-2 text-slate-100" />
+        </div>
+        <div class="flex gap-2 mt-4">
+          <button type="button" onclick="closeModal('masterModal')" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Отмена</button>
+          <button type="button" onclick="saveNewReward()" class="flex-1 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">Добавить</button>
+        </div>
+      `;
+      openModal('masterModal');
+    }
+
+    function saveNewReward() {
+      const title = document.getElementById('newRewTitle').value.trim();
+      const cost = parseInt(document.getElementById('newRewCost').value, 10);
+      if (!title || !cost || cost <= 0) return;
+      state.rewards.push({ id: 'rew_' + Date.now(), title, cost });
+      saveState();
+      closeModal('masterModal');
+      renderHistoryTab();
+      showToast('Приз добавлен в Лавку желаний', 'success');
+    }
+
+    function openEditRewardModal(id) {
+      const r = state.rewards.find(x => x.id === id);
+      if (!r) return;
+      const safeTitle = r.title.replace(/"/g, '&quot;');
+      document.getElementById('masterModalContent').innerHTML = `
+        <h3 class="font-got text-xl font-bold text-amber-300 mb-3">✏️ Изменить награду</h3>
+        <div class="space-y-2.5 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">Название приза</label>
+            <input type="text" id="editRewTitle" value="${safeTitle}" class="w-full bg-[#0f131c] border border-white/15 rounded-xl px-3 py-2 text-slate-100" />
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Стоимость (Золотые драконы)</label>
+            <input type="number" id="editRewCost" value="${r.cost}" min="5" step="5" class="w-full bg-[#0f131c] border border-white/15 rounded-xl px-3 py-2 text-slate-100" />
+          </div>
+        </div>
+        <div class="flex gap-2 mt-4">
+          <button type="button" onclick="closeModal('masterModal')" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Отмена</button>
+          <button type="button" onclick="saveEditedReward('${id}')" class="flex-1 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">Сохранить</button>
+        </div>
+      `;
+      openModal('masterModal');
+    }
+
+    function saveEditedReward(id) {
+      const r = state.rewards.find(x => x.id === id);
+      if (!r) return;
+      const title = document.getElementById('editRewTitle').value.trim();
+      const cost = parseInt(document.getElementById('editRewCost').value, 10);
+      if (!title || !cost || cost <= 0) return;
+      r.title = title;
+      r.cost = cost;
+      saveState();
+      closeModal('masterModal');
+      renderHistoryTab();
+      showToast('Награда обновлена', 'success');
+    }
+
+    function deleteReward(id) {
+      state.rewards = state.rewards.filter(x => x.id !== id);
+      saveState();
+      renderHistoryTab();
+      showToast('Награда удалена', 'info');
+    }
+
+    // ==================== ПУЛЬТ ВЕДУЩЕГО (МАСТЕРА) ====================
+    let pressTimer;
+    const brandTrigger = document.getElementById('brandTrigger');
+    brandTrigger.addEventListener('touchstart', () => { pressTimer = setTimeout(openMasterPrompt, 750); }, { passive: true });
+    brandTrigger.addEventListener('touchend', () => clearTimeout(pressTimer));
+    brandTrigger.addEventListener('mousedown', () => { pressTimer = setTimeout(openMasterPrompt, 750); });
+    brandTrigger.addEventListener('mouseup', () => clearTimeout(pressTimer));
+
+    function openMasterPrompt() {
+      document.getElementById('masterModalContent').innerHTML = `
+        <div class="text-center">
+          <div class="text-2xl mb-1">🗝️</div>
+          <h3 class="font-got text-xl font-bold text-amber-300">Пульт Ведущего</h3>
+          <p class="text-xs text-slate-400 mt-1 mb-3">Введите PIN-код Мастера (по умолчанию: <strong>1234</strong>)</p>
+          <input type="password" id="masterPinInput" maxlength="4" inputmode="numeric" placeholder="••••" class="w-36 mx-auto block text-center tracking-[0.4em] bg-[#0f131c] border border-white/15 rounded-xl px-3 py-2 text-lg font-bold text-amber-200" />
+          <div class="flex gap-2 mt-4">
+            <button type="button" onclick="closeModal('masterModal')" class="flex-1 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs">Отмена</button>
+            <button type="button" onclick="checkMasterPin()" class="flex-1 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs">Войти</button>
+          </div>
+        </div>
+      `;
+      openModal('masterModal');
+      setTimeout(() => document.getElementById('masterPinInput').focus(), 100);
+    }
+
+    function checkMasterPin() {
+      const val = document.getElementById('masterPinInput').value.trim();
+      if (val === '1234' || val === '0000') {
+        renderMasterControls();
+      } else {
+        showToast('Неверный PIN-код', 'danger');
+      }
+    }
+
+    function renderMasterControls() {
+      document.getElementById('masterModalContent').innerHTML = `
+        <div class="flex justify-between items-center pb-2.5 border-b border-white/10">
+          <h3 class="font-got text-xl font-bold text-amber-300">🛠️ Управление игрой</h3>
+          <button type="button" onclick="closeModal('masterModal')" class="text-slate-400 hover:text-white px-2">✕</button>
+        </div>
+        <div class="space-y-2.5 mt-3 text-xs">
+          <div class="flex justify-between items-center bg-[#0f131c] p-2.5 rounded-xl border border-white/10">
+            <span>Прогресс: <strong>Сезон ${state.season}, Серия ${state.episode}</strong></span>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="masterStepEp(-1)" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-white/10 font-bold">-1</button>
+              <button type="button" onclick="masterStepEp(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 border border-white/10 font-bold">+1</button>
+            </div>
+          </div>
+
+          <div class="flex justify-between items-center bg-[#0f131c] p-2.5 rounded-xl border border-white/10">
+            <span>Баланс: <strong>${state.balance} Д</strong></span>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="state.balance+=50;saveState();renderAll();renderMasterControls();" class="px-2.5 py-1 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-700/50 font-bold">+50</button>
+              <button type="button" onclick="state.balance=Math.max(0,state.balance-50);saveState();renderAll();renderMasterControls();" class="px-2.5 py-1 rounded-lg bg-red-950 text-red-300 border border-red-700/50 font-bold">-50</button>
+            </div>
+          </div>
+
+          <button type="button" onclick="resetToDefault()" class="w-full py-2.5 rounded-xl bg-red-950/70 hover:bg-red-900 text-red-300 border border-red-800/50 font-bold">
+            ⚠️ Сбросить игру к началу (1×00)
+          </button>
+        </div>
+      `;
+    }
+
+    function masterStepEp(delta) {
+      if (delta < 0) {
+        if (state.episode > 0) state.episode -= 1;
+        else if (state.season > 1) { state.season -= 1; state.episode = SEASON_EPISODES[state.season]; }
+      } else {
+        const maxEp = SEASON_EPISODES[state.season] || 10;
+        if (state.episode < maxEp) state.episode += 1;
+        else if (state.season < 8) { state.season += 1; state.episode = 0; }
+      }
+      saveState();
+      renderAll();
+      renderMasterControls();
+    }
+
+    function resetToDefault() {
+      localStorage.removeItem(STORAGE_KEY);
+      state = loadState();
+      saveState();
+      closeModal('masterModal');
+      switchTab('season');
+      renderAll();
+      showToast('Игра сброшена к началу (Сезон 1 • Старт)', 'info');
+    }
+
+    // ==================== НАВИГАЦИЯ И МОДАЛКИ ====================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.desk-nav').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.className = 'desk-nav flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition bg-amber-400/20 text-amber-200 border border-amber-400/50';
+        } else {
+          btn.className = 'desk-nav flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200';
+        }
+      });
+
+      document.querySelectorAll('.mob-nav').forEach(btn => {
+        if (btn.dataset.tab === tab) {
+          btn.classList.add('text-amber-200', 'bg-amber-400/15');
+          btn.classList.remove('text-slate-400');
+        } else {
+          btn.classList.remove('text-amber-200', 'bg-amber-400/15');
+          btn.classList.add('text-slate-400');
+        }
+      });
+    }
+
+    function openModal(id) {
+      document.getElementById(id).classList.add('open');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    window.onload = function () {
+      switchTab('season');
+      renderAll();
+    };
+  </script>
+</body>
+</html>
